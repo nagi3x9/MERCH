@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MERCH</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #f0f2f5;
+      color: #1a1a1a;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 18px;
+      color: #888;
+      margin-bottom: 24px;
+      letter-spacing: 0.1em;
+    }
+
+    .total-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 360px;
+      padding: 28px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .total-label {
+      font-size: 13px;
+      color: #999;
+      margin-bottom: 8px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .total-amount {
+      font-size: 56px;
+      font-weight: 800;
+      color: #1a1a1a;
+      letter-spacing: -0.02em;
+    }
+
+    .counter-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      width: 100%;
+      max-width: 360px;
+      padding: 20px 24px;
+      margin-bottom: 14px;
+    }
+
+    .counter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .price-label {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .count-label {
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    .count-number {
+      font-size: 16px;
+      font-weight: 600;
+      color: #555;
+    }
+
+    .counter-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      font-size: 36px;
+      font-weight: 300;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, opacity 0.1s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.92);
+      opacity: 0.8;
+    }
+
+    .btn-minus {
+      background: #f0f2f5;
+      color: #aaa;
+    }
+
+    .count-display {
+      font-size: 48px;
+      font-weight: 700;
+      min-width: 80px;
+      text-align: center;
+      color: #1a1a1a;
+    }
+
+    .price-100 .price-label { color: #ff6b35; }
+    .price-100 .btn-plus { background: #ff6b35; color: #fff; }
+
+    .price-200 .price-label { color: #4a90d9; }
+    .price-200 .btn-plus { background: #4a90d9; color: #fff; }
+
+    .reset-btn {
+      margin-top: 4px;
+      width: 100%;
+      max-width: 360px;
+      padding: 16px;
+      background: transparent;
+      border: 1.5px solid #ddd;
+      border-radius: 14px;
+      color: #bbb;
+      font-size: 15px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:hover {
+      border-color: #ff6b35;
+      color: #ff6b35;
+    }
+
+    .reset-btn:active {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>MERCH</h1>
+
+  <div class="total-card">
+    <div class="total-label">合計金額</div>
+    <div class="total-amount" id="total">¥0</div>
+  </div>
+
+  <div class="counter-card price-100">
+    <div class="counter-header">
+      <span class="price-label">¥100</span>
+      <span class="count-label">個数：<span class="count-number" id="count100">0</span>個</span>
+    </div>
+    <div class="counter-controls">
+      <button class="btn btn-minus" onclick="change(100, -1)">−</button>
+      <div class="count-display" id="display100">0</div>
+      <button class="btn btn-plus" onclick="change(100, 1)">＋</button>
+    </div>
+  </div>
+
+  <div class="counter-card price-200">
+    <div class="counter-header">
+      <span class="price-label">¥200</span>
+      <span class="count-label">個数：<span class="count-number" id="count200">0</span>個</span>
+    </div>
+    <div class="counter-controls">
+      <button class="btn btn-minus" onclick="change(200, -1)">−</button>
+      <div class="count-display" id="display200">0</div>
+      <button class="btn btn-plus" onclick="change(200, 1)">＋</button>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">リセット</button>
+
+  <script>
+    const saved = JSON.parse(localStorage.getItem('counts') || 'null');
+    let counts = saved || { 100: 0, 200: 0 };
+
+    function change(price, delta) {
+      counts[price] = Math.max(0, counts[price] + delta);
+      save();
+      update();
+    }
+
+    function save() {
+      localStorage.setItem('counts', JSON.stringify(counts));
+    }
+
+    function update() {
+      document.getElementById('display100').textContent = counts[100];
+      document.getElementById('display200').textContent = counts[200];
+      document.getElementById('count100').textContent = counts[100];
+      document.getElementById('count200').textContent = counts[200];
+
+      const total = counts[100] * 100 + counts[200] * 200;
+      document.getElementById('total').textContent = '¥' + total.toLocaleString();
+    }
+
+    function resetAll() {
+      if (!confirm('カウントをリセットしますか？')) return;
+      counts = { 100: 0, 200: 0 };
+      save();
+      update();
+    }
+
+    update();
+  </script>
+
+</body>
+</html>
