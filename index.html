@@ -135,8 +135,43 @@
     .price-200 .price-label { color: #4a90d9; }
     .price-200 .btn-plus { background: #4a90d9; color: #fff; }
 
+    .memo-input {
+      width: 100%;
+      max-width: 360px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border: 1.5px solid #ddd;
+      border-radius: 14px;
+      font-size: 15px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .memo-input:focus {
+      outline: none;
+      border-color: #ff6b35;
+    }
+
+    .confirm-btn {
+      width: 100%;
+      max-width: 360px;
+      padding: 16px;
+      background: #1a1a1a;
+      border: none;
+      border-radius: 14px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .confirm-btn:active {
+      opacity: 0.8;
+    }
+
     .reset-btn {
-      margin-top: 4px;
+      margin-top: 10px;
       width: 100%;
       max-width: 360px;
       padding: 16px;
@@ -193,9 +228,27 @@
     </div>
   </div>
 
+  <input type="text" id="saleMemo" class="memo-input" placeholder="メモ(任意)：販売場所など">
+  <button class="confirm-btn" onclick="confirmSale()">確定（送信）</button>
   <button class="reset-btn" onclick="resetAll()">リセット</button>
 
   <script>
+    // ▼▼▼ ここを自分のGASのURLに差し替える ▼▼▼
+    const CONFIG = {
+      // 収支ログ・在庫更新を行うGAS Web AppのURL(1本に統一)
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbwfNY1q_mYvflX4HFTFkLEYipTAR2m_XeDPe_bSi8Tq6-oKqENrxT_x6VIlhMN_Op-9/exec'
+    };
+    // ▲▲▲ ここまで ▲▲▲
+
+    // 送信パスワード:今日の日付(YYYYMMDD)
+    function todayPassword() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}${m}${day}`;
+    }
+
     const saved = JSON.parse(localStorage.getItem('counts') || 'null');
     let counts = saved || { 100: 0, 200: 0 };
 
@@ -203,6 +256,44 @@
       counts[price] = Math.max(0, counts[price] + delta);
       save();
       update();
+    }
+
+    function confirmSale() {
+      const entries = Object.entries(counts)
+        .filter(([, qty]) => qty > 0)
+        .map(([price, qty]) => ({
+          price: Number(price),
+          qty,
+          amount: Number(price) * qty
+        }));
+
+      if (entries.length === 0) {
+        alert('個数が入力されていません');
+        return;
+      }
+
+      const password = prompt('パスワードの入力');
+      if (password === null) return; // キャンセル
+      if (password !== todayPassword()) {
+        alert('パスワードが違います');
+        return;
+      }
+
+      const memo = document.getElementById('saleMemo').value.trim();
+
+      // GAS Web Appに1回だけ送信:収支DBへの追記(価格ごと)と在庫の減算(合計)をまとめて行う
+      fetch(CONFIG.webAppUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ entries, password, memo })
+      });
+
+      counts = { 100: 0, 200: 0 };
+      save();
+      update();
+      document.getElementById('saleMemo').value = '';
+      alert('送信しました');
     }
 
     function save() {
